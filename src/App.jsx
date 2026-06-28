@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 
 const COLORS = {
   bg: "#0e0e10",
@@ -56,6 +56,7 @@ const S = {
     minHeight: 320,
   },
   panelWrap: (side) => ({
+    position: "relative",
     display: "flex",
     flexDirection: "column",
     borderRight: side === "left" ? `1px solid ${COLORS.border}` : "none",
@@ -233,12 +234,18 @@ const S = {
 
 function Panel({ label, value, onChange, onFile, side }) {
   const fileRef = useRef();
+  const [dragging, setDragging] = useState(false);
 
   const handleDrop = useCallback((e) => {
-    e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (file && file.name.endsWith(".txt")) readFile(file);
-  }, []);
+  e.preventDefault();
+  setDragging(false);
+
+  const file = e.dataTransfer.files[0];
+
+  if (file && file.name.endsWith(".txt")) {
+    readFile(file);
+  }
+}, []);
 
   const readFile = (file) => {
     const reader = new FileReader();
@@ -247,7 +254,28 @@ function Panel({ label, value, onChange, onFile, side }) {
   };
 
   return (
-    <div style={S.panelWrap(side)} onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
+    <div
+    style={{
+      ...S.panelWrap(side),
+      border: dragging
+        ? `2px dashed ${COLORS.accent}`
+        : side === "left"
+        ? `1px solid ${COLORS.border}`
+        : "none",
+      background: dragging ? "#112015" : undefined,
+      transition: "all 0.15s ease",
+    }}
+    onDragEnter={(e) => {
+      e.preventDefault();
+      setDragging(true);
+    }}
+    onDragLeave={(e) => {
+      e.preventDefault();
+      setDragging(false);
+    }}
+    onDragOver={(e) => e.preventDefault()}
+    onDrop={handleDrop}
+  >
       <div style={S.panelHeader}>
         <span style={S.panelName}>{label}</span>
         <input
@@ -273,6 +301,25 @@ function Panel({ label, value, onChange, onFile, side }) {
           .txt
         </button>
       </div>
+      {dragging && (
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      background: "rgba(0,0,0,0.45)",
+      color: COLORS.accent,
+      fontSize: 24,
+      fontWeight: "bold",
+      pointerEvents: "none",
+      zIndex: 10,
+    }}
+  >
+    📄 Drop .txt here
+  </div>
+)}
       <textarea
         style={S.textarea}
         placeholder={`paste text here — or drop a .txt file`}
